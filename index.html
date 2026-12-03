@@ -1,0 +1,1482 @@
+<!DOCTYPE html>
+<html lang="vi" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Grit - Quản Lý Thói Quen & Lịch Trình Hàng Ngày</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Canvas Confetti for celebrations -->
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        grit: {
+                            bgLight: '#F5F5F7',
+                            cardLight: '#FFFFFF',
+                            bgDark: '#000000',
+                            cardDark: '#1C1C1E',
+                            cardDarkHover: '#2C2C2E',
+                            accent: '#FF6B00', // Grit signature vibrant orange
+                            blue: '#0A84FF',
+                            green: '#30D158',
+                            purple: '#BF5AF2',
+                            red: '#FF453A',
+                            yellow: '#FFD60A'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Custom Scrollbar for smooth Apple-like experience */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(156, 163, 175, 0.3);
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(156, 163, 175, 0.5);
+        }
+
+        /* Circular Progress Animation */
+        .progress-ring__circle {
+            transition: stroke-dashoffset 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+            transform: rotate(-90deg);
+            transform-origin: 50% 50%;
+        }
+
+        /* Subtle bounce on check */
+        @keyframes pop {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.18); }
+            100% { transform: scale(1); }
+        }
+        .animate-pop {
+            animation: pop 0.25s ease-out;
+        }
+
+        /* Hide tap highlight on mobile */
+        * {
+            -webkit-tap-highlight-color: transparent;
+        }
+    </style>
+</head>
+<body class="bg-grit-bgLight text-gray-900 dark:bg-grit-bgDark dark:text-gray-100 font-sans antialiased transition-colors duration-200 min-h-screen flex flex-col md:flex-row">
+
+    <!-- Mobile Top Header -->
+    <header class="md:hidden flex items-center justify-between px-4 py-3 bg-white/80 dark:bg-grit-cardDark/80 backdrop-blur-md sticky top-0 z-30 border-b border-gray-200 dark:border-gray-800">
+        <div class="flex items-center gap-2.5">
+            <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-orange-500 to-red-600 flex items-center justify-center text-white font-extrabold text-lg shadow-md shadow-orange-500/20">
+                G
+            </div>
+            <span class="font-bold text-lg tracking-tight">Grit</span>
+        </div>
+        <div class="flex items-center gap-2">
+            <button onclick="toggleTheme()" class="p-2 rounded-full bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-700 transition" title="Đổi giao diện Sáng/Tối">
+                <i data-lucide="sun" class="w-5 h-5 hidden dark:block"></i>
+                <i data-lucide="moon" class="w-5 h-5 block dark:hidden"></i>
+            </button>
+            <button onclick="openAddModal()" class="p-2 rounded-full bg-grit-accent text-white shadow-md shadow-orange-500/30 hover:bg-orange-600 transition">
+                <i data-lucide="plus" class="w-5 h-5"></i>
+            </button>
+        </div>
+    </header>
+
+    <!-- Desktop Sidebar Navigation -->
+    <aside class="hidden md:flex flex-col w-64 bg-white dark:bg-grit-cardDark border-r border-gray-200 dark:border-gray-800/80 p-5 justify-between sticky top-0 h-screen shrink-0">
+        <div>
+            <!-- Brand Logo -->
+            <div class="flex items-center justify-between mb-8 px-2">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-orange-500 to-red-600 flex items-center justify-center text-white font-extrabold text-xl shadow-lg shadow-orange-500/25">
+                        C
+                    </div>
+                    <div>
+                        <h1 class="font-bold text-xl tracking-tight leading-none">Cool</h1>
+                        <span class="text-xs text-gray-500 dark:text-gray-400 font-medium">Tạo dựng thối quen</span>
+                    </div>
+                </div>
+                <button onclick="toggleTheme()" class="p-2 rounded-xl bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-700 transition" title="Đổi giao diện">
+                    <i data-lucide="sun" class="w-4 h-4 hidden dark:block"></i>
+                    <i data-lucide="moon" class="w-4 h-4 block dark:hidden"></i>
+                </button>
+            </div>
+
+            <!-- Main Nav Links -->
+            <nav class="space-y-1.5">
+                <button onclick="switchTab('today')" id="nav-today" class="nav-btn w-full flex items-center gap-3 px-3.5 py-3 rounded-2xl font-semibold text-sm bg-orange-500/10 text-grit-accent transition">
+                    <i data-lucide="check-circle-2" class="w-5 h-5"></i>
+                    <span>Hôm nay</span>
+                </button>
+                <button onclick="switchTab('stats')" id="nav-stats" class="nav-btn w-full flex items-center gap-3 px-3.5 py-3 rounded-2xl font-medium text-sm text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800/60 transition">
+                    <i data-lucide="bar-chart-3" class="w-5 h-5"></i>
+                    <span>Thống kê & Tiến độ</span>
+                </button>
+                <button onclick="switchTab('achievements')" id="nav-achievements" class="nav-btn w-full flex items-center gap-3 px-3.5 py-3 rounded-2xl font-medium text-sm text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800/60 transition">
+                    <i data-lucide="trophy" class="w-5 h-5"></i>
+                    <span>Thành tựu</span>
+                </button>
+            </nav>
+
+            <!-- Habit Groups Filter -->
+            <div class="mt-8">
+                <div class="px-3 mb-2 flex items-center justify-between">
+                    <span class="text-xs font-bold uppercase tracking-wider text-gray-400 dark:text-gray-500">Nhóm thói quen</span>
+                </div>
+                <div class="space-y-1" id="sidebar-groups">
+                    <button onclick="filterGroup('all')" data-group="all" class="group-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-medium bg-gray-100 dark:bg-gray-800 text-gray-900 dark:text-white transition">
+                        <span class="flex items-center gap-2.5"><span class="w-2.5 h-2.5 rounded-full bg-grit-accent"></span> Tất cả</span>
+                        <span id="count-all" class="text-xs text-gray-500 font-semibold">0</span>
+                    </button>
+                    <button onclick="filterGroup('morning')" data-group="morning" class="group-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-medium text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800/50 transition">
+                        <span class="flex items-center gap-2.5"><span class="w-2.5 h-2.5 rounded-full bg-yellow-400"></span> Buổi sáng</span>
+                        <span id="count-morning" class="text-xs text-gray-500">0</span>
+                    </button>
+                    <button onclick="filterGroup('health')" data-group="health" class="group-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-medium text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800/50 transition">
+                        <span class="flex items-center gap-2.5"><span class="w-2.5 h-2.5 rounded-full bg-green-500"></span> Sức khỏe</span>
+                        <span id="count-health" class="text-xs text-gray-500">0</span>
+                    </button>
+                    <button onclick="filterGroup('work')" data-group="work" class="group-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-medium text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800/50 transition">
+                        <span class="flex items-center gap-2.5"><span class="w-2.5 h-2.5 rounded-full bg-blue-500"></span> Công việc & Học tập</span>
+                        <span id="count-work" class="text-xs text-gray-500">0</span>
+                    </button>
+                    <button onclick="filterGroup('bad')" data-group="bad" class="group-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-medium text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800/50 transition">
+                        <span class="flex items-center gap-2.5"><span class="w-2.5 h-2.5 rounded-full bg-red-500"></span> Bỏ thói quen xấu</span>
+                        <span id="count-bad" class="text-xs text-gray-500">0</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Add Habit CTA -->
+        <button onclick="openAddModal()" class="w-full py-3.5 px-4 rounded-2xl bg-grit-accent hover:bg-orange-600 text-white font-semibold text-sm flex items-center justify-center gap-2 shadow-lg shadow-orange-500/25 transition transform active:scale-95">
+            <i data-lucide="plus" class="w-5 h-5"></i>
+            <span>Tạo thói quen mới</span>
+        </button>
+    </aside>
+
+    <!-- Main Content Area -->
+    <main class="flex-1 max-w-4xl mx-auto w-full p-4 md:p-8 pb-24 md:pb-10">
+
+        <!-- TAB 1: TODAY VIEW -->
+        <section id="tab-today" class="space-y-6">
+            <!-- Top Overview Card & Date Strip -->
+            <div class="bg-white dark:bg-grit-cardDark rounded-3xl p-5 md:p-6 shadow-sm border border-gray-100 dark:border-gray-800/80">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+                    <div>
+                        <p id="current-date-label" class="text-xs font-bold uppercase tracking-wider text-grit-accent mb-1">HÔM NAY</p>
+                        <h2 id="greeting-title" class="text-2xl md:text-3xl font-extrabold tracking-tight">Xây dựng kỷ luật mỗi ngày</h2>
+                    </div>
+
+                    <!-- Overall Daily Progress Ring -->
+                    <div class="flex items-center gap-4 bg-gray-50 dark:bg-black/40 px-4 py-3 rounded-2xl border border-gray-100 dark:border-gray-800">
+                        <div class="relative w-14 h-14 flex items-center justify-center">
+                            <svg class="w-14 h-14" viewBox="0 0 60 60">
+                                <circle class="text-gray-200 dark:text-gray-800" stroke-width="6" stroke="currentColor" fill="transparent" r="24" cx="30" cy="30" />
+                                <circle id="daily-progress-ring" class="progress-ring__circle text-grit-accent" stroke-width="6" stroke-dasharray="150.79" stroke-dashoffset="150.79" stroke-linecap="round" stroke="currentColor" fill="transparent" r="24" cx="30" cy="30" />
+                            </svg>
+                            <span id="daily-progress-text" class="absolute text-xs font-extrabold">0%</span>
+                        </div>
+                        <div>
+                            <div class="text-sm font-bold" id="daily-summary-count">0 / 0 hoàn thành</div>
+                            <div class="text-xs text-gray-500 dark:text-gray-400" id="daily-motivation-sub">Bắt đầu mục tiêu đầu tiên!</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Weekly Pagination Header (T2 - CN) -->
+                <div class="flex items-center justify-between mb-3 pt-2 border-t border-gray-100 dark:border-gray-800/80">
+                    <div class="flex items-center gap-2">
+                        <span id="week-range-label" class="text-xs font-bold text-gray-500 dark:text-gray-400">Tuần này</span>
+                        <button id="btn-back-today" onclick="jumpToCurrentWeek()" class="hidden px-2.5 py-1 rounded-lg bg-orange-500/15 text-grit-accent text-[11px] font-bold hover:bg-orange-500/25 transition">
+                            Về hôm nay
+                        </button>
+                    </div>
+                    <div class="flex items-center gap-1.5">
+                        <button onclick="changeWeek(-1)" class="p-2 rounded-xl bg-gray-100 dark:bg-gray-800/80 text-gray-600 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-700 transition" title="Tuần trước">
+                            <i data-lucide="chevron-left" class="w-4 h-4"></i>
+                        </button>
+                        <button onclick="changeWeek(1)" class="p-2 rounded-xl bg-gray-100 dark:bg-gray-800/80 text-gray-600 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-700 transition" title="Tuần sau">
+                            <i data-lucide="chevron-right" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 7-Day Fixed Week Page (Monday to Sunday) -->
+                <div class="grid grid-cols-7 gap-1.5 sm:gap-3 transition-all duration-200" id="week-calendar-strip">
+                    <!-- Injected by JS -->
+                </div>
+            </div>
+
+            <!-- Mobile Group Filter Pills -->
+            <div class="flex md:hidden items-center gap-2 overflow-x-auto pb-1 no-scrollbar" id="mobile-group-pills">
+                <button onclick="filterGroup('all')" data-group="all" class="mobile-pill px-3.5 py-1.5 rounded-full text-xs font-semibold bg-grit-accent text-white whitespace-nowrap">Tất cả</button>
+                <button onclick="filterGroup('morning')" data-group="morning" class="mobile-pill px-3.5 py-1.5 rounded-full text-xs font-medium bg-white dark:bg-grit-cardDark text-gray-600 dark:text-gray-300 border border-gray-200 dark:border-gray-800 whitespace-nowrap">☀️ Buổi sáng</button>
+                <button onclick="filterGroup('health')" data-group="health" class="mobile-pill px-3.5 py-1.5 rounded-full text-xs font-medium bg-white dark:bg-grit-cardDark text-gray-600 dark:text-gray-300 border border-gray-200 dark:border-gray-800 whitespace-nowrap">💪 Sức khỏe</button>
+                <button onclick="filterGroup('work')" data-group="work" class="mobile-pill px-3.5 py-1.5 rounded-full text-xs font-medium bg-white dark:bg-grit-cardDark text-gray-600 dark:text-gray-300 border border-gray-200 dark:border-gray-800 whitespace-nowrap">💼 Công việc</button>
+                <button onclick="filterGroup('bad')" data-group="bad" class="mobile-pill px-3.5 py-1.5 rounded-full text-xs font-medium bg-white dark:bg-grit-cardDark text-gray-600 dark:text-gray-300 border border-gray-200 dark:border-gray-800 whitespace-nowrap">🚫 Bỏ thói quen xấu</button>
+            </div>
+
+            <!-- Active Timer Banner (Hidden by default, shows when timer runs) -->
+            <div id="active-timer-banner" class="hidden bg-gradient-to-r from-orange-500 to-red-600 text-white rounded-3xl p-4 sm:p-5 shadow-lg shadow-orange-500/20 flex items-center justify-between">
+                <div class="flex items-center gap-3.5">
+                    <div class="w-11 h-11 rounded-2xl bg-white/20 flex items-center justify-center text-2xl" id="timer-habit-icon">⏱️</div>
+                    <div>
+                        <div class="text-xs font-semibold uppercase tracking-wider text-orange-100">Đang tập trung thực hiện</div>
+                        <div class="font-bold text-base sm:text-lg" id="timer-habit-name">Đọc sách 15 phút</div>
+                    </div>
+                </div>
+                <div class="flex items-center gap-3">
+                    <div class="font-mono text-2xl sm:text-3xl font-extrabold tracking-tight" id="timer-display">15:00</div>
+                    <button onclick="toggleTimerPause()" id="timer-pause-btn" class="p-2.5 rounded-xl bg-white text-orange-600 hover:bg-orange-50 transition shadow">
+                        <i data-lucide="pause" class="w-5 h-5"></i>
+                    </button>
+                    <button onclick="stopTimer()" class="p-2.5 rounded-xl bg-black/20 text-white hover:bg-black/30 transition">
+                        <i data-lucide="square" class="w-5 h-5"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Habit List Container -->
+            <div class="space-y-3" id="habits-container">
+                <!-- Habit Cards Injected via JS -->
+            </div>
+
+            <!-- Golden Rule Tip Card (Signature Grit Feature) -->
+            <div class="bg-white dark:bg-grit-cardDark rounded-3xl p-5 border border-gray-100 dark:border-gray-800/80 flex items-start gap-4">
+                <div class="w-10 h-10 rounded-2xl bg-amber-500/15 text-amber-500 flex items-center justify-center shrink-0 mt-0.5">
+                    <i data-lucide="sparkles" class="w-5 h-5"></i>
+                </div>
+                <div>
+                    <h4 class="font-bold text-sm mb-1">Quy tắc vàng của Grit: Thay đổi thói quen</h4>
+                    <p class="text-xs text-gray-500 dark:text-gray-400 leading-relaxed">
+                        Để bỏ một thói quen xấu, hãy giữ nguyên <strong>Tác nhân kích thích (Trigger)</strong> và <strong>Phần thưởng (Reward)</strong>, nhưng thay thế hành động ở giữa bằng một thói quen tốt tích cực hơn.
+                    </p>
+                </div>
+            </div>
+        </section>
+
+        <!-- TAB 2: STATISTICS VIEW -->
+        <section id="tab-stats" class="hidden space-y-6">
+            <div>
+                <h2 class="text-2xl md:text-3xl font-extrabold tracking-tight">Thống kê & Hiệu suất</h2>
+                <p class="text-sm text-gray-500 dark:text-gray-400 mt-1">Theo dõi sự kiên trì và nhận diện điểm mạnh của bạn.</p>
+            </div>
+
+            <!-- 4 Key Metrics Cards -->
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+                <div class="bg-white dark:bg-grit-cardDark p-5 rounded-3xl border border-gray-100 dark:border-gray-800">
+                    <div class="w-9 h-9 rounded-xl bg-orange-500/15 text-grit-accent flex items-center justify-center mb-3">
+                        <i data-lucide="flame" class="w-5 h-5"></i>
+                    </div>
+                    <div class="text-2xl font-extrabold" id="stat-best-streak">0 ngày</div>
+                    <div class="text-xs text-gray-500 dark:text-gray-400 font-medium mt-0.5">Chuỗi dài nhất</div>
+                </div>
+                <div class="bg-white dark:bg-grit-cardDark p-5 rounded-3xl border border-gray-100 dark:border-gray-800">
+                    <div class="w-9 h-9 rounded-xl bg-green-500/15 text-grit-green flex items-center justify-center mb-3">
+                        <i data-lucide="check-circle" class="w-5 h-5"></i>
+                    </div>
+                    <div class="text-2xl font-extrabold" id="stat-total-completions">0</div>
+                    <div class="text-xs text-gray-500 dark:text-gray-400 font-medium mt-0.5">Tổng lượt hoàn thành</div>
+                </div>
+                <div class="bg-white dark:bg-grit-cardDark p-5 rounded-3xl border border-gray-100 dark:border-gray-800">
+                    <div class="w-9 h-9 rounded-xl bg-blue-500/15 text-grit-blue flex items-center justify-center mb-3">
+                        <i data-lucide="percent" class="w-5 h-5"></i>
+                    </div>
+                    <div class="text-2xl font-extrabold" id="stat-completion-rate">0%</div>
+                    <div class="text-xs text-gray-500 dark:text-gray-400 font-medium mt-0.5">Tỷ lệ hoàn thành tuần</div>
+                </div>
+                <div class="bg-white dark:bg-grit-cardDark p-5 rounded-3xl border border-gray-100 dark:border-gray-800">
+                    <div class="w-9 h-9 rounded-xl bg-purple-500/15 text-grit-purple flex items-center justify-center mb-3">
+                        <i data-lucide="layers" class="w-5 h-5"></i>
+                    </div>
+                    <div class="text-2xl font-extrabold" id="stat-active-habits">0</div>
+                    <div class="text-xs text-gray-500 dark:text-gray-400 font-medium mt-0.5">Thói quen đang theo dõi</div>
+                </div>
+            </div>
+
+            <!-- Weekly Bar Chart -->
+            <div class="bg-white dark:bg-grit-cardDark p-6 rounded-3xl border border-gray-100 dark:border-gray-800">
+                <div class="flex items-center justify-between mb-6">
+                    <div>
+                        <h3 class="font-bold text-base">Hiệu suất 7 ngày qua</h3>
+                        <p class="text-xs text-gray-500 dark:text-gray-400">Số lượng thói quen hoàn thành mỗi ngày</p>
+                    </div>
+                    <span class="px-3 py-1 rounded-full bg-green-500/15 text-grit-green text-xs font-bold">Tuần này</span>
+                </div>
+                <div class="h-48 flex items-end justify-between gap-2 sm:gap-4 pt-4" id="weekly-chart-bars">
+                    <!-- Bars injected via JS -->
+                </div>
+            </div>
+
+            <!-- Individual Habit Breakdown -->
+            <div class="bg-white dark:bg-grit-cardDark p-6 rounded-3xl border border-gray-100 dark:border-gray-800">
+                <h3 class="font-bold text-base mb-4">Chi tiết từng thói quen</h3>
+                <div class="space-y-4" id="habit-stats-breakdown">
+                    <!-- Breakdown rows injected via JS -->
+                </div>
+            </div>
+        </section>
+
+        <!-- TAB 3: ACHIEVEMENTS VIEW -->
+        <section id="tab-achievements" class="hidden space-y-6">
+            <div>
+                <h2 class="text-2xl md:text-3xl font-extrabold tracking-tight">Huy hiệu & Thành tựu</h2>
+                <p class="text-sm text-gray-500 dark:text-gray-400 mt-1">Mở khóa các cột mốc quan trọng khi bạn duy trì kỷ luật.</p>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4" id="achievements-grid">
+                <!-- Achievements injected via JS -->
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Mobile Bottom Navigation Bar -->
+    <nav class="md:hidden fixed bottom-0 inset-x-0 bg-white/90 dark:bg-grit-cardDark/90 backdrop-blur-lg border-t border-gray-200 dark:border-gray-800 flex items-center justify-around py-2 px-4 z-30">
+        <button onclick="switchTab('today')" id="mob-nav-today" class="flex flex-col items-center gap-1 p-1.5 text-grit-accent font-semibold">
+            <i data-lucide="check-circle-2" class="w-5 h-5"></i>
+            <span class="text-[11px]">Hôm nay</span>
+        </button>
+        <button onclick="switchTab('stats')" id="mob-nav-stats" class="flex flex-col items-center gap-1 p-1.5 text-gray-500 dark:text-gray-400 font-medium">
+            <i data-lucide="bar-chart-3" class="w-5 h-5"></i>
+            <span class="text-[11px]">Thống kê</span>
+        </button>
+        <button onclick="switchTab('achievements')" id="mob-nav-achievements" class="flex flex-col items-center gap-1 p-1.5 text-gray-500 dark:text-gray-400 font-medium">
+            <i data-lucide="trophy" class="w-5 h-5"></i>
+            <span class="text-[11px]">Thành tựu</span>
+        </button>
+    </nav>
+
+    <!-- ADD / EDIT HABIT MODAL -->
+    <div id="habit-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/60 backdrop-blur-sm p-4">
+        <div class="bg-white dark:bg-grit-cardDark w-full max-w-md rounded-3xl p-6 shadow-2xl border border-gray-200 dark:border-gray-800 transform transition-all max-h-[90vh] overflow-y-auto">
+            <div class="flex items-center justify-between mb-5">
+                <h3 class="text-xl font-extrabold" id="modal-title">Tạo thói quen mới</h3>
+                <button onclick="closeAddModal()" class="p-2 rounded-full bg-gray-100 dark:bg-gray-800 text-gray-500 hover:text-gray-800 dark:hover:text-white transition">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <form id="habit-form" onsubmit="saveHabit(event)" class="space-y-4">
+                <input type="hidden" id="habit-id">
+
+                <!-- Habit Type Toggle (Build Good vs Break Bad) -->
+                <div>
+                    <label class="block text-xs font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-2">Loại mục tiêu</label>
+                    <div class="grid grid-cols-2 gap-2 p-1 bg-gray-100 dark:bg-black/50 rounded-2xl">
+                        <button type="button" id="type-good-btn" onclick="setHabitType('good')" class="py-2.5 rounded-xl text-xs font-bold bg-white dark:bg-grit-cardDark text-grit-green shadow-sm transition">
+                            ✨ Xây thói quen tốt
+                        </button>
+                        <button type="button" id="type-bad-btn" onclick="setHabitType('bad')" class="py-2.5 rounded-xl text-xs font-bold text-gray-500 dark:text-gray-400 transition">
+                            🚫 Bỏ thói quen xấu
+                        </button>
+                    </div>
+                    <input type="hidden" id="habit-type" value="good">
+                </div>
+
+                <!-- Icon & Name -->
+                <div class="flex gap-3">
+                    <div class="w-20">
+                        <label class="block text-xs font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-1.5">Biểu tượng</label>
+                        <select id="habit-icon" class="w-full h-12 rounded-2xl bg-gray-100 dark:bg-black/50 border border-gray-200 dark:border-gray-800 text-center text-2xl focus:outline-none focus:ring-2 focus:ring-grit-accent">
+                            <option value="🏃">🏃</option>
+                            <option value="📚">📚</option>
+                            <option value="💧">💧</option>
+                            <option value="🧘">🧘</option>
+                            <option value="💻">💻</option>
+                            <option value="🛏️">🛏️</option>
+                            <option value="🥗">🥗</option>
+                            <option value="🎸">🎸</option>
+                            <option value="🚭">🚭</option>
+                            <option value="📱">📱</option>
+                            <option value="🍬">🍬</option>
+                            <option value="⏰">⏰</option>
+                        </select>
+                    </div>
+                    <div class="flex-1">
+                        <label class="block text-xs font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-1.5">Tên thói quen</label>
+                        <input type="text" id="habit-name" required placeholder="VD: Đọc sách 15 phút..." class="w-full h-12 px-4 rounded-2xl bg-gray-100 dark:bg-black/50 border border-gray-200 dark:border-gray-800 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-grit-accent">
+                    </div>
+                </div>
+
+                <!-- Group & Time of Day -->
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-1.5">Nhóm</label>
+                        <select id="habit-group" class="w-full h-11 px-3 rounded-2xl bg-gray-100 dark:bg-black/50 border border-gray-200 dark:border-gray-800 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-grit-accent">
+                            <option value="morning">☀️ Buổi sáng</option>
+                            <option value="health">💪 Sức khỏe</option>
+                            <option value="work">💼 Công việc & Học tập</option>
+                            <option value="bad">🚫 Bỏ thói quen xấu</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-1.5">Giờ nhắc nhở</label>
+                        <input type="time" id="habit-time" value="07:30" class="w-full h-11 px-3 rounded-2xl bg-gray-100 dark:bg-black/50 border border-gray-200 dark:border-gray-800 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-grit-accent">
+                    </div>
+                </div>
+
+                <!-- Days of Week & Duration Target -->
+                <div class="p-3.5 rounded-2xl bg-gray-50 dark:bg-black/40 border border-gray-200/70 dark:border-gray-800 space-y-3">
+                    <!-- Repeat Mode Switcher -->
+                    <div>
+                        <label class="block text-xs font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-2">Chu kỳ lặp lại</label>
+                        <div class="grid grid-cols-2 gap-1.5 p-1 bg-gray-200/70 dark:bg-black/60 rounded-xl">
+                            <button type="button" id="repeat-weekly-btn" onclick="setRepeatMode('weekly')" class="py-1.5 rounded-lg text-xs font-bold bg-white dark:bg-grit-cardDark text-grit-accent shadow-sm transition">
+                                Theo ngày trong tuần
+                            </button>
+                            <button type="button" id="repeat-monthly-btn" onclick="setRepeatMode('monthly')" class="py-1.5 rounded-lg text-xs font-bold text-gray-500 dark:text-gray-400 transition">
+                                Ngày cố định mỗi tháng
+                            </button>
+                        </div>
+                        <input type="hidden" id="habit-repeat-mode" value="weekly">
+                    </div>
+
+                    <!-- Weekly Days Selector -->
+                    <div id="weekly-schedule-section">
+                        <div class="flex items-center justify-between mb-2">
+                            <label class="text-xs font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400">Ngày áp dụng trong tuần</label>
+                            <div class="flex items-center gap-1.5 text-[11px] font-semibold">
+                                <button type="button" onclick="setWeekdaysPreset('all')" class="text-grit-accent hover:underline">Hàng ngày</button>
+                                <span class="text-gray-400">•</span>
+                                <button type="button" onclick="setWeekdaysPreset('weekdays')" class="text-gray-500 dark:text-gray-400 hover:text-grit-accent">T2-T6</button>
+                                <span class="text-gray-400">•</span>
+                                <button type="button" onclick="setWeekdaysPreset('weekend')" class="text-gray-500 dark:text-gray-400 hover:text-grit-accent">Cuối tuần</button>
+                            </div>
+                        </div>
+                        <div class="grid grid-cols-7 gap-1.5" id="weekday-selector">
+                            <button type="button" onclick="toggleHabitDay(1)" data-day="1" class="day-pill py-2 rounded-xl text-xs font-bold bg-grit-accent text-white shadow-sm transition">T2</button>
+                            <button type="button" onclick="toggleHabitDay(2)" data-day="2" class="day-pill py-2 rounded-xl text-xs font-bold bg-grit-accent text-white shadow-sm transition">T3</button>
+                            <button type="button" onclick="toggleHabitDay(3)" data-day="3" class="day-pill py-2 rounded-xl text-xs font-bold bg-grit-accent text-white shadow-sm transition">T4</button>
+                            <button type="button" onclick="toggleHabitDay(4)" data-day="4" class="day-pill py-2 rounded-xl text-xs font-bold bg-grit-accent text-white shadow-sm transition">T5</button>
+                            <button type="button" onclick="toggleHabitDay(5)" data-day="5" class="day-pill py-2 rounded-xl text-xs font-bold bg-grit-accent text-white shadow-sm transition">T6</button>
+                            <button type="button" onclick="toggleHabitDay(6)" data-day="6" class="day-pill py-2 rounded-xl text-xs font-bold bg-grit-accent text-white shadow-sm transition">T7</button>
+                            <button type="button" onclick="toggleHabitDay(0)" data-day="0" class="day-pill py-2 rounded-xl text-xs font-bold bg-grit-accent text-white shadow-sm transition">CN</button>
+                        </div>
+                    </div>
+
+                    <!-- Monthly Day Selector -->
+                    <div id="monthly-schedule-section" class="hidden space-y-2">
+                        <div class="flex items-center justify-between">
+                            <label class="text-xs font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400">Chọn ngày thực hiện hàng tháng</label>
+                            <div class="flex items-center gap-1 text-[11px] font-semibold">
+                                <button type="button" onclick="setMonthlyDayPreset(1)" class="px-1.5 py-0.5 rounded bg-gray-200/70 dark:bg-gray-800 text-gray-600 dark:text-gray-300 hover:text-grit-accent">Ngày 1</button>
+                                <button type="button" onclick="setMonthlyDayPreset(15)" class="px-1.5 py-0.5 rounded bg-gray-200/70 dark:bg-gray-800 text-gray-600 dark:text-gray-300 hover:text-grit-accent">Ngày 15</button>
+                                <button type="button" onclick="setMonthlyDayPreset(31)" class="px-1.5 py-0.5 rounded bg-gray-200/70 dark:bg-gray-800 text-gray-600 dark:text-gray-300 hover:text-grit-accent">Cuối tháng</button>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <select id="habit-monthly-day" class="w-full h-10 px-3 rounded-xl bg-white dark:bg-black/60 border border-gray-200 dark:border-gray-800 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-grit-accent">
+                                <!-- Options 1..31 populated by JS -->
+                            </select>
+                        </div>
+                        <p class="text-[11px] text-gray-400 dark:text-gray-500">Tự động lặp lại vào ngày này mỗi tháng (nếu tháng ngắn hơn sẽ áp dụng vào ngày cuối tháng).</p>
+                    </div>
+
+                    <div class="pt-2 border-t border-gray-200/70 dark:border-gray-800/80">
+                        <div class="flex items-center justify-between mb-1.5">
+                            <label class="text-xs font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400">Thời hạn áp dụng (Số ngày)</label>
+                            <div class="flex items-center gap-1 text-[11px] font-semibold">
+                                <button type="button" onclick="setTargetDaysPreset(7)" class="px-1.5 py-0.5 rounded bg-gray-200/70 dark:bg-gray-800 text-gray-600 dark:text-gray-300 hover:text-grit-accent">7n</button>
+                                <button type="button" onclick="setTargetDaysPreset(21)" class="px-1.5 py-0.5 rounded bg-gray-200/70 dark:bg-gray-800 text-gray-600 dark:text-gray-300 hover:text-grit-accent">21n</button>
+                                <button type="button" onclick="setTargetDaysPreset(30)" class="px-1.5 py-0.5 rounded bg-gray-200/70 dark:bg-gray-800 text-gray-600 dark:text-gray-300 hover:text-grit-accent">30n</button>
+                                <button type="button" onclick="setTargetDaysPreset(0)" class="px-1.5 py-0.5 rounded bg-gray-200/70 dark:bg-gray-800 text-gray-600 dark:text-gray-300 hover:text-grit-accent">∞</button>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <input type="number" id="habit-target-days" min="0" max="3650" value="0" placeholder="0 = Không giới hạn" class="w-full h-10 px-3 rounded-xl bg-white dark:bg-black/60 border border-gray-200 dark:border-gray-800 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-grit-accent">
+                            <span class="text-xs text-gray-500 whitespace-nowrap" id="target-days-hint">Không giới hạn</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Built-in Timer Duration (Optional) -->
+                <div>
+                    <label class="block text-xs font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-1.5">Bộ đếm thời gian (Phút - Tùy chọn)</label>
+                    <div class="flex items-center gap-2">
+                        <input type="number" id="habit-duration" min="0" max="180" value="0" placeholder="0 = Không dùng timer" class="w-full h-11 px-4 rounded-2xl bg-gray-100 dark:bg-black/50 border border-gray-200 dark:border-gray-800 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-grit-accent">
+                        <span class="text-xs text-gray-500 whitespace-nowrap">phút</span>
+                    </div>
+                </div>
+
+                <!-- Color Accent Picker -->
+                <div>
+                    <label class="block text-xs font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-2">Màu sắc nhận diện</label>
+                    <div class="flex items-center gap-3" id="color-picker-group">
+                        <button type="button" onclick="selectColor('#FF6B00')" data-color="#FF6B00" class="color-dot w-8 h-8 rounded-full bg-[#FF6B00] ring-2 ring-offset-2 ring-offset-white dark:ring-offset-grit-cardDark ring-[#FF6B00]"></button>
+                        <button type="button" onclick="selectColor('#30D158')" data-color="#30D158" class="color-dot w-8 h-8 rounded-full bg-[#30D158] opacity-70 hover:opacity-100"></button>
+                        <button type="button" onclick="selectColor('#0A84FF')" data-color="#0A84FF" class="color-dot w-8 h-8 rounded-full bg-[#0A84FF] opacity-70 hover:opacity-100"></button>
+                        <button type="button" onclick="selectColor('#BF5AF2')" data-color="#BF5AF2" class="color-dot w-8 h-8 rounded-full bg-[#BF5AF2] opacity-70 hover:opacity-100"></button>
+                        <button type="button" onclick="selectColor('#FF453A')" data-color="#FF453A" class="color-dot w-8 h-8 rounded-full bg-[#FF453A] opacity-70 hover:opacity-100"></button>
+                        <button type="button" onclick="selectColor('#FFD60A')" data-color="#FFD60A" class="color-dot w-8 h-8 rounded-full bg-[#FFD60A] opacity-70 hover:opacity-100"></button>
+                    </div>
+                    <input type="hidden" id="habit-color" value="#FF6B00">
+                </div>
+
+                <!-- Golden Rule Note (Trigger / Reward) -->
+                <div>
+                    <label class="block text-xs font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-1.5">Ghi chú / Tác nhân kích thích (Golden Rule)</label>
+                    <input type="text" id="habit-note" placeholder="VD: Sau khi uống cà phê sáng..." class="w-full h-11 px-4 rounded-2xl bg-gray-100 dark:bg-black/50 border border-gray-200 dark:border-gray-800 text-sm focus:outline-none focus:ring-2 focus:ring-grit-accent">
+                </div>
+
+                <div class="pt-2 flex gap-3">
+                    <button type="button" onclick="closeAddModal()" class="flex-1 py-3 rounded-2xl bg-gray-100 dark:bg-gray-800 font-semibold text-sm hover:bg-gray-200 dark:hover:bg-gray-700 transition">Hủy</button>
+                    <button type="submit" class="flex-1 py-3 rounded-2xl bg-grit-accent hover:bg-orange-600 text-white font-bold text-sm shadow-lg shadow-orange-500/25 transition">Lưu thói quen</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Toast Notification Box (Replaces alert) -->
+    <div id="toast-box" class="fixed bottom-20 md:bottom-6 right-4 md:right-6 z-50 transform translate-y-20 opacity-0 transition-all duration-300 pointer-events-none">
+        <div class="bg-gray-900 dark:bg-white text-white dark:text-gray-900 px-4 py-3 rounded-2xl shadow-xl flex items-center gap-3 text-sm font-semibold">
+            <span id="toast-icon">🔥</span>
+            <span id="toast-msg">Đã hoàn thành thói quen!</span>
+        </div>
+    </div>
+
+    <script>
+        // ==========================================
+        // STATE MANAGEMENT & INITIAL SAMPLE DATA
+        // ==========================================
+        const STORAGE_KEY = 'grit_app_clone_data_v1';
+        
+        // Get YYYY-MM-DD string for a Date object
+        function formatDateKey(date) {
+            const y = date.getFullYear();
+            const m = String(date.getMonth() + 1).padStart(2, '0');
+            const d = String(date.getDate()).padStart(2, '0');
+            return `${y}-${m}-${d}`;
+        }
+
+        const todayObj = new Date();
+        const todayKey = formatDateKey(todayObj);
+        let selectedDateKey = todayKey;
+        let currentWeekOffset = 0; // 0 = tuần hiện tại (T2 -> CN), -1 = tuần trước, +1 = tuần sau
+        let currentGroupFilter = 'all';
+
+        // Default Habits inspired by Grit App reviews & landing page
+        const defaultHabits = [
+            {
+                id: 'h1',
+                name: 'Dậy sớm & Dọn giường',
+                icon: '🛏️',
+                type: 'good',
+                group: 'morning',
+                time: '06:30',
+                duration: 0,
+                color: '#FFD60A',
+                note: 'Ngay khi chuông báo thức reo',
+                daysOfWeek: [0, 1, 2, 3, 4, 5, 6],
+                targetDays: 30,
+                startDate: formatDateKey(new Date(Date.now() - 86400000 * 3)),
+                completedDates: [
+                    formatDateKey(new Date(Date.now() - 86400000 * 3)),
+                    formatDateKey(new Date(Date.now() - 86400000 * 2)),
+                    formatDateKey(new Date(Date.now() - 86400000 * 1))
+                ]
+            },
+            {
+                id: 'h2',
+                name: 'Đọc sách phát triển bản thân',
+                icon: '📚',
+                type: 'good',
+                group: 'morning',
+                time: '07:00',
+                duration: 15,
+                color: '#FF6B00',
+                note: 'Sau khi pha một tách trà nóng',
+                daysOfWeek: [0, 1, 2, 3, 4, 5, 6],
+                targetDays: 21,
+                startDate: formatDateKey(new Date(Date.now() - 86400000 * 2)),
+                completedDates: [
+                    formatDateKey(new Date(Date.now() - 86400000 * 2)),
+                    formatDateKey(new Date(Date.now() - 86400000 * 1))
+                ]
+            },
+            {
+                id: 'h3',
+                name: 'Tập thể dục / Chạy bộ 20 phút',
+                icon: '🏃',
+                type: 'good',
+                group: 'health',
+                time: '17:30',
+                duration: 20,
+                color: '#30D158',
+                note: 'Giữ năng lượng tích cực mỗi ngày',
+                daysOfWeek: [1, 3, 5, 6],
+                targetDays: 0,
+                startDate: formatDateKey(new Date(Date.now() - 86400000 * 1)),
+                completedDates: [
+                    formatDateKey(new Date(Date.now() - 86400000 * 1))
+                ]
+            },
+            {
+                id: 'h4',
+                name: 'Deep Work: Lập kế hoạch & Làm việc',
+                icon: '💻',
+                type: 'good',
+                group: 'work',
+                time: '09:00',
+                duration: 45,
+                color: '#0A84FF',
+                note: 'Tắt thông báo điện thoại trước khi bắt đầu',
+                daysOfWeek: [1, 2, 3, 4, 5],
+                targetDays: 0,
+                startDate: todayKey,
+                completedDates: []
+            },
+            {
+                id: 'h5',
+                name: 'Không lướt mạng xã hội trước khi ngủ',
+                icon: '📱',
+                type: 'bad',
+                group: 'bad',
+                time: '22:30',
+                duration: 0,
+                color: '#FF453A',
+                note: 'Thay thế bằng việc nghe nhạc nhẹ hoặc thiền',
+                daysOfWeek: [0, 1, 2, 3, 4, 5, 6],
+                targetDays: 14,
+                startDate: formatDateKey(new Date(Date.now() - 86400000 * 2)),
+                completedDates: [
+                    formatDateKey(new Date(Date.now() - 86400000 * 2)),
+                    formatDateKey(new Date(Date.now() - 86400000 * 1))
+                ]
+            }
+        ];
+
+        let habits = [];
+        let selectedDaysOfWeek = [1, 2, 3, 4, 5, 6, 0];
+
+        // Kiểm tra xem thói quen có áp dụng cho một ngày cụ thể (YYYY-MM-DD) hay không
+        function isHabitScheduledForDate(habit, dateKey) {
+            const dateObj = new Date(dateKey + 'T00:00:00');
+
+            // Kiểm tra giới hạn số ngày (nếu targetDays > 0)
+            if (habit.targetDays && habit.targetDays > 0 && habit.startDate) {
+                const startObj = new Date(habit.startDate + 'T00:00:00');
+                const diffDays = Math.floor((dateObj - startObj) / 86400000);
+                if (diffDays < 0 || diffDays >= habit.targetDays) {
+                    return false;
+                }
+            }
+
+            // Chế độ lặp theo ngày cố định trong tháng (VD: ngày 1, 15, 30 hàng tháng)
+            if (habit.repeatMode === 'monthly' && habit.monthlyDay) {
+                const targetDay = parseInt(habit.monthlyDay, 10);
+                const daysInMonth = new Date(dateObj.getFullYear(), dateObj.getMonth() + 1, 0).getDate();
+                const effectiveDay = Math.min(targetDay, daysInMonth);
+                return dateObj.getDate() === effectiveDay;
+            }
+
+            const dow = dateObj.getDay(); // 0 (CN) -> 6 (T7)
+            const allowedDays = Array.isArray(habit.daysOfWeek) && habit.daysOfWeek.length > 0
+                ? habit.daysOfWeek
+                : [0, 1, 2, 3, 4, 5, 6];
+
+            return allowedDays.includes(dow);
+        }
+
+        function formatScheduleBadge(habit) {
+            let dayText = 'Hàng ngày';
+            if (habit.repeatMode === 'monthly' && habit.monthlyDay) {
+                dayText = parseInt(habit.monthlyDay, 10) === 31
+                    ? 'Ngày cuối mỗi tháng'
+                    : `Ngày ${habit.monthlyDay} hàng tháng`;
+            } else {
+                const days = habit.daysOfWeek || [0, 1, 2, 3, 4, 5, 6];
+                const dayLabels = { 1: 'T2', 2: 'T3', 3: 'T4', 4: 'T5', 5: 'T6', 6: 'T7', 0: 'CN' };
+                const ordered = [1, 2, 3, 4, 5, 6, 0].filter(d => days.includes(d));
+                if (ordered.length === 5 && !days.includes(0) && !days.includes(6)) {
+                    dayText = 'T2–T6';
+                } else if (ordered.length === 2 && days.includes(0) && days.includes(6)) {
+                    dayText = 'Cuối tuần';
+                } else if (ordered.length < 7) {
+                    dayText = ordered.map(d => dayLabels[d]).join(', ');
+                }
+            }
+
+            if (habit.targetDays && habit.targetDays > 0) {
+                const doneCount = habit.completedDates.length;
+                return `${dayText} • Mục tiêu ${doneCount}/${habit.targetDays} lần`;
+            }
+            return dayText;
+        }
+
+        function loadData() {
+            const saved = localStorage.getItem(STORAGE_KEY);
+            if (saved) {
+                try {
+                    habits = JSON.parse(saved);
+                } catch (e) {
+                    habits = [...defaultHabits];
+                }
+            } else {
+                habits = [...defaultHabits];
+                saveData();
+            }
+        }
+
+        function saveData() {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(habits));
+        }
+
+        // ==========================================
+        // STREAK CALCULATION LOGIC
+        // ==========================================
+        function calculateStreak(completedDates) {
+            if (!completedDates || completedDates.length === 0) return 0;
+            const sorted = [...new Set(completedDates)].sort().reverse();
+            let streak = 0;
+            let checkDate = new Date();
+            
+            // If not completed today, check starting from yesterday
+            const todayStr = formatDateKey(checkDate);
+            if (!sorted.includes(todayStr)) {
+                checkDate.setDate(checkDate.getDate() - 1);
+            }
+
+            while (true) {
+                const key = formatDateKey(checkDate);
+                if (sorted.includes(key)) {
+                    streak++;
+                    checkDate.setDate(checkDate.getDate() - 1);
+                } else {
+                    break;
+                }
+            }
+            return streak;
+        }
+
+        // ==========================================
+        // RENDERING: CALENDAR STRIP & HABITS
+        // ==========================================
+        function getMondayOfWeek(offsetWeeks = 0) {
+            const d = new Date(todayObj);
+            const day = d.getDay(); // 0 = CN, 1 = T2, ..., 6 = T7
+            const diffToMonday = day === 0 ? -6 : 1 - day;
+            d.setDate(d.getDate() + diffToMonday + (offsetWeeks * 7));
+            d.setHours(0, 0, 0, 0);
+            return d;
+        }
+
+        function changeWeek(delta) {
+            currentWeekOffset += delta;
+            const monday = getMondayOfWeek(currentWeekOffset);
+            
+            // Nếu chuyển về tuần hiện tại thì chọn lại hôm nay, ngược lại chọn Thứ 2 đầu tuần mới
+            if (currentWeekOffset === 0) {
+                selectedDateKey = todayKey;
+            } else {
+                selectedDateKey = formatDateKey(monday);
+            }
+            renderAll();
+        }
+
+        function jumpToCurrentWeek() {
+            currentWeekOffset = 0;
+            selectedDateKey = todayKey;
+            renderAll();
+        }
+
+        function renderWeekCalendar() {
+            const container = document.getElementById('week-calendar-strip');
+            container.innerHTML = '';
+            const dayNames = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
+            const monday = getMondayOfWeek(currentWeekOffset);
+            const sunday = new Date(monday);
+            sunday.setDate(monday.getDate() + 6);
+
+            // Cập nhật tiêu đề khoảng ngày của trang tuần (VD: 30/11 - 06/12)
+            const startStr = monday.toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit' });
+            const endStr = sunday.toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit' });
+            const weekTitlePrefix = currentWeekOffset === 0 ? 'Tuần này' : (currentWeekOffset === -1 ? 'Tuần trước' : (currentWeekOffset === 1 ? 'Tuần sau' : `Tuần ${currentWeekOffset > 0 ? '+' + currentWeekOffset : currentWeekOffset}`));
+            document.getElementById('week-range-label').textContent = `${weekTitlePrefix} (${startStr} – ${endStr})`;
+
+            // Hiện/ẩn nút "Về hôm nay"
+            const backTodayBtn = document.getElementById('btn-back-today');
+            if (currentWeekOffset !== 0 || selectedDateKey !== todayKey) {
+                backTodayBtn.classList.remove('hidden');
+            } else {
+                backTodayBtn.classList.add('hidden');
+            }
+
+            // Luôn render cố định 7 ngày từ Thứ 2 (i=0) đến Chủ Nhật (i=6)
+            for (let i = 0; i < 7; i++) {
+                const d = new Date(monday);
+                d.setDate(monday.getDate() + i);
+                const key = formatDateKey(d);
+                const isSelected = key === selectedDateKey;
+                const isToday = key === todayKey;
+                // Calculate completion dot indicator (chỉ tính những thói quen áp dụng trong ngày đó)
+                const scheduledForDay = habits.filter(h => isHabitScheduledForDate(h, key));
+                const completedCount = scheduledForDay.filter(h => h.completedDates.includes(key)).length;
+                const allDone = scheduledForDay.length > 0 && completedCount === scheduledForDay.length;
+
+                const btn = document.createElement('button');
+                btn.onclick = () => {
+                    selectedDateKey = key;
+                    renderAll();
+                };
+                btn.className = `flex flex-col items-center justify-center py-2.5 px-1 rounded-2xl transition border ${
+                    isSelected 
+                    ? 'bg-grit-accent text-white border-grit-accent shadow-md shadow-orange-500/25' 
+                    : isToday
+                        ? 'bg-orange-500/10 text-grit-accent border-orange-500/30 font-bold'
+                        : 'bg-gray-50 dark:bg-black/40 text-gray-700 dark:text-gray-300 border-transparent hover:border-gray-200 dark:hover:border-gray-700'
+                }`;
+
+                btn.innerHTML = `
+                    <span class="text-[11px] font-semibold uppercase ${isSelected ? 'text-orange-100' : (isToday ? 'text-grit-accent' : 'text-gray-400')}">${dayNames[d.getDay()]}</span>
+                    <span class="text-base sm:text-lg font-extrabold my-0.5">${d.getDate()}</span>
+                    <span class="w-1.5 h-1.5 rounded-full ${
+                        allDone 
+                        ? (isSelected ? 'bg-white' : 'bg-grit-green') 
+                        : (completedCount > 0 ? (isSelected ? 'bg-orange-200' : 'bg-grit-accent') : 'bg-transparent')
+                    }"></span>
+                `;
+                container.appendChild(btn);
+            }
+
+            // Update Date Header Label
+            const selDate = new Date(selectedDateKey + 'T00:00:00');
+            const labelEl = document.getElementById('current-date-label');
+            if (selectedDateKey === todayKey) {
+                labelEl.textContent = `HÔM NAY • ${selDate.toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric' })}`;
+            } else {
+                labelEl.textContent = selDate.toLocaleDateString('vi-VN', { weekday: 'long', day: '2-digit', month: '2-digit', year: 'numeric' }).toUpperCase();
+            }
+        }
+
+        function renderHabits() {
+            const container = document.getElementById('habits-container');
+            container.innerHTML = '';
+
+            // Lọc các thói quen được lên lịch cho ngày đang chọn
+            const scheduledHabits = habits.filter(h => isHabitScheduledForDate(h, selectedDateKey));
+
+            // Update Group Counts in Sidebar
+            document.getElementById('count-all').textContent = scheduledHabits.length;
+            document.getElementById('count-morning').textContent = scheduledHabits.filter(h => h.group === 'morning').length;
+            document.getElementById('count-health').textContent = scheduledHabits.filter(h => h.group === 'health').length;
+            document.getElementById('count-work').textContent = scheduledHabits.filter(h => h.group === 'work').length;
+            document.getElementById('count-bad').textContent = scheduledHabits.filter(h => h.group === 'bad').length;
+
+            // Filter habits by selected group
+            const filtered = currentGroupFilter === 'all' 
+                ? scheduledHabits 
+                : scheduledHabits.filter(h => h.group === currentGroupFilter);
+
+            // Update Daily Ring Progress (dựa trên tổng thói quen áp dụng cho ngày đang chọn)
+            const totalHabits = scheduledHabits.length;
+            const completedToday = scheduledHabits.filter(h => h.completedDates.includes(selectedDateKey)).length;
+            const percent = totalHabits === 0 ? 0 : Math.round((completedToday / totalHabits) * 100);
+            
+            const ring = document.getElementById('daily-progress-ring');
+            const circumference = 2 * Math.PI * 24; // r=24 -> 150.79
+            const offset = circumference - (percent / 100) * circumference;
+            ring.style.strokeDashoffset = offset;
+            document.getElementById('daily-progress-text').textContent = `${percent}%`;
+            document.getElementById('daily-summary-count').textContent = `${completedToday} / ${totalHabits} hoàn thành`;
+            
+            const subEl = document.getElementById('daily-motivation-sub');
+            if (percent === 100 && totalHabits > 0) {
+                subEl.textContent = 'Tuyệt vời! Bạn đã chinh phục ngày hôm nay 🎉';
+            } else if (percent >= 50) {
+                subEl.textContent = 'Tiếp tục phát huy, sắp chạm đích rồi!';
+            } else {
+                subEl.textContent = 'Từng bước nhỏ tạo nên thay đổi lớn.';
+            }
+
+            if (filtered.length === 0) {
+                container.innerHTML = `
+                    <div class="bg-white dark:bg-grit-cardDark rounded-3xl p-10 text-center border border-gray-100 dark:border-gray-800">
+                        <div class="text-4xl mb-3">🎯</div>
+                        <h3 class="font-bold text-base mb-1">Chưa có thói quen nào trong nhóm này</h3>
+                        <p class="text-xs text-gray-500 dark:text-gray-400 mb-4">Hãy thêm một mục tiêu mới để bắt đầu theo dõi chuỗi kỷ luật của bạn.</p>
+                        <button onclick="openAddModal()" class="px-4 py-2.5 rounded-xl bg-grit-accent text-white text-xs font-bold shadow-md shadow-orange-500/20">+ Thêm thói quen</button>
+                    </div>
+                `;
+                return;
+            }
+
+            // Sort: uncompleted first, completed at bottom
+            const sortedHabits = [...filtered].sort((a, b) => {
+                const aDone = a.completedDates.includes(selectedDateKey);
+                const bDone = b.completedDates.includes(selectedDateKey);
+                return aDone === bDone ? 0 : aDone ? 1 : -1;
+            });
+
+            sortedHabits.forEach(habit => {
+                const isDone = habit.completedDates.includes(selectedDateKey);
+                const streak = calculateStreak(habit.completedDates);
+                const isBadHabit = habit.type === 'bad';
+
+                const card = document.createElement('div');
+                card.className = `group bg-white dark:bg-grit-cardDark hover:bg-gray-50/90 dark:hover:bg-grit-cardDarkHover rounded-3xl p-4 sm:p-5 border transition-all duration-200 flex items-center justify-between gap-3 ${
+                    isDone 
+                    ? 'border-gray-200/60 dark:border-gray-800/40 opacity-75' 
+                    : 'border-gray-100 dark:border-gray-800 shadow-sm'
+                }`;
+
+                card.innerHTML = `
+                    <div class="flex items-center gap-3.5 sm:gap-4 flex-1 min-w-0">
+                        <!-- Icon Badge -->
+                        <div class="w-12 h-12 rounded-2xl flex items-center justify-center text-2xl shrink-0 transition-transform group-hover:scale-105" style="background-color: ${habit.color}20; color: ${habit.color}">
+                            ${habit.icon}
+                        </div>
+
+                        <!-- Habit Details -->
+                        <div class="min-w-0 flex-1">
+                            <div class="flex items-center gap-2 flex-wrap">
+                                <h3 class="font-bold text-sm sm:text-base truncate ${isDone ? 'line-through text-gray-400 dark:text-gray-500' : ''}">
+                                    ${habit.name}
+                                </h3>
+                                ${isBadHabit ? `<span class="px-2 py-0.5 rounded-md bg-red-500/15 text-red-500 text-[10px] font-bold uppercase">Bỏ thói quen xấu</span>` : ''}
+                            </div>
+                            
+                            <div class="flex items-center gap-3 mt-1 text-xs text-gray-500 dark:text-gray-400 flex-wrap">
+                                <span class="flex items-center gap-1 font-semibold ${streak > 0 ? 'text-grit-accent' : ''}">
+                                    <i data-lucide="flame" class="w-3.5 h-3.5"></i> ${streak} ngày
+                                </span>
+                                <span class="flex items-center gap-1">
+                                    <i data-lucide="clock" class="w-3.5 h-3.5"></i> ${habit.time}
+                                </span>
+                                <span class="flex items-center gap-1 px-2 py-0.5 rounded-md bg-gray-100 dark:bg-black/50 text-gray-600 dark:text-gray-300 font-medium">
+                                    <i data-lucide="calendar-days" class="w-3 h-3"></i> ${formatScheduleBadge(habit)}
+                                </span>
+                                ${habit.duration > 0 ? `
+                                    <button onclick="startHabitTimer('${habit.id}')" class="flex items-center gap-1 px-2 py-0.5 rounded-lg bg-orange-500/10 text-grit-accent font-semibold hover:bg-orange-500/20 transition">
+                                        <i data-lucide="play" class="w-3 h-3"></i> ${habit.duration} phút
+                                    </button>
+                                ` : ''}
+                            </div>
+                            ${habit.note ? `<p class="text-[11px] text-gray-400 dark:text-gray-500 mt-1 truncate">💡 ${habit.note}</p>` : ''}
+                        </div>
+                    </div>
+
+                    <!-- Actions & Check Button -->
+                    <div class="flex items-center gap-2 shrink-0">
+                        <button onclick="deleteHabit('${habit.id}')" class="opacity-0 group-hover:opacity-100 focus:opacity-100 p-2 rounded-xl text-gray-400 hover:text-red-500 hover:bg-red-500/10 transition" title="Xóa thói quen">
+                            <i data-lucide="trash-2" class="w-4 h-4"></i>
+                        </button>
+
+                        <button onclick="toggleHabitCompletion('${habit.id}', this)" 
+                            class="w-11 h-11 rounded-2xl flex items-center justify-center transition-all duration-200 border-2 ${
+                                isDone 
+                                ? 'text-white border-transparent shadow-md' 
+                                : 'border-gray-300 dark:border-gray-700 hover:border-grit-accent bg-transparent'
+                            }"
+                            style="${isDone ? `background-color: ${habit.color};` : ''}">
+                            <i data-lucide="check" class="w-6 h-6 ${isDone ? 'opacity-100 scale-100' : 'opacity-0 scale-50'} transition-all"></i>
+                        </button>
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+
+            lucide.createIcons();
+        }
+
+        // ==========================================
+        // INTERACTIONS: CHECK, FILTER, ADD, DELETE
+        // ==========================================
+        function toggleHabitCompletion(id, btnElement) {
+            const habit = habits.find(h => h.id === id);
+            if (!habit) return;
+
+            const idx = habit.completedDates.indexOf(selectedDateKey);
+            if (idx > -1) {
+                habit.completedDates.splice(idx, 1);
+                showToast('↩️', `Đã bỏ đánh dấu "${habit.name}"`);
+            } else {
+                habit.completedDates.push(selectedDateKey);
+                if (btnElement) btnElement.classList.add('animate-pop');
+                showToast('🔥', `Tuyệt vời! Hoàn thành "${habit.name}"`);
+
+                // Check if 100% completed for selected date
+                const scheduledForSelected = habits.filter(h => isHabitScheduledForDate(h, selectedDateKey));
+                const allDone = scheduledForSelected.every(h => h.completedDates.includes(selectedDateKey));
+                if (allDone && scheduledForSelected.length > 0 && typeof confetti === 'function') {
+                    confetti({
+                        particleCount: 70,
+                        spread: 60,
+                        origin: { y: 0.7 }
+                    });
+                }
+            }
+
+            saveData();
+            renderAll();
+        }
+
+        function filterGroup(group) {
+            currentGroupFilter = group;
+
+            // Update Desktop Sidebar UI
+            document.querySelectorAll('.group-btn').forEach(btn => {
+                if (btn.dataset.group === group) {
+                    btn.className = 'group-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-semibold bg-gray-100 dark:bg-gray-800 text-gray-900 dark:text-white transition';
+                } else {
+                    btn.className = 'group-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-medium text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800/50 transition';
+                }
+            });
+
+            // Update Mobile Pills UI
+            document.querySelectorAll('.mobile-pill').forEach(pill => {
+                if (pill.dataset.group === group) {
+                    pill.className = 'mobile-pill px-3.5 py-1.5 rounded-full text-xs font-semibold bg-grit-accent text-white whitespace-nowrap';
+                } else {
+                    pill.className = 'mobile-pill px-3.5 py-1.5 rounded-full text-xs font-medium bg-white dark:bg-grit-cardDark text-gray-600 dark:text-gray-300 border border-gray-200 dark:border-gray-800 whitespace-nowrap';
+                }
+            });
+
+            renderHabits();
+        }
+
+        function deleteHabit(id) {
+            habits = habits.filter(h => h.id !== id);
+            saveData();
+            renderAll();
+            showToast('🗑️', 'Đã xóa thói quen');
+        }
+
+        // ==========================================
+        // MODAL LOGIC
+        // ==========================================
+        function updateWeekdayPillsUI() {
+            document.querySelectorAll('#weekday-selector .day-pill').forEach(btn => {
+                const day = parseInt(btn.dataset.day, 10);
+                if (selectedDaysOfWeek.includes(day)) {
+                    btn.className = 'day-pill py-2 rounded-xl text-xs font-bold bg-grit-accent text-white shadow-sm transition';
+                } else {
+                    btn.className = 'day-pill py-2 rounded-xl text-xs font-bold bg-white dark:bg-black/60 text-gray-500 dark:text-gray-400 border border-gray-200 dark:border-gray-800 transition';
+                }
+            });
+        }
+
+        function toggleHabitDay(day) {
+            const idx = selectedDaysOfWeek.indexOf(day);
+            if (idx > -1) {
+                if (selectedDaysOfWeek.length === 1) {
+                    showToast('⚠️', 'Cần chọn ít nhất 1 ngày trong tuần');
+                    return;
+                }
+                selectedDaysOfWeek.splice(idx, 1);
+            } else {
+                selectedDaysOfWeek.push(day);
+            }
+            updateWeekdayPillsUI();
+        }
+
+        function setWeekdaysPreset(preset) {
+            if (preset === 'all') selectedDaysOfWeek = [1, 2, 3, 4, 5, 6, 0];
+            else if (preset === 'weekdays') selectedDaysOfWeek = [1, 2, 3, 4, 5];
+            else if (preset === 'weekend') selectedDaysOfWeek = [6, 0];
+            updateWeekdayPillsUI();
+        }
+
+        function setTargetDaysPreset(days) {
+            const input = document.getElementById('habit-target-days');
+            input.value = days;
+            updateTargetDaysHint(days);
+        }
+
+        function updateTargetDaysHint(val) {
+            const num = parseInt(val, 10) || 0;
+            const hint = document.getElementById('target-days-hint');
+            hint.textContent = num > 0 ? `trong ${num} ngày` : 'Không giới hạn';
+        }
+
+        function populateMonthlyDaySelect() {
+            const select = document.getElementById('habit-monthly-day');
+            if (!select || select.options.length > 0) return;
+            for (let d = 1; d <= 31; d++) {
+                const opt = document.createElement('option');
+                opt.value = d;
+                opt.textContent = d === 31 ? 'Ngày 31 (hoặc ngày cuối tháng)' : `Ngày ${d} hàng tháng`;
+                select.appendChild(opt);
+            }
+        }
+
+        function setRepeatMode(mode) {
+            document.getElementById('habit-repeat-mode').value = mode;
+            const weeklyBtn = document.getElementById('repeat-weekly-btn');
+            const monthlyBtn = document.getElementById('repeat-monthly-btn');
+            const weeklySec = document.getElementById('weekly-schedule-section');
+            const monthlySec = document.getElementById('monthly-schedule-section');
+
+            if (mode === 'monthly') {
+                monthlyBtn.className = 'py-1.5 rounded-lg text-xs font-bold bg-white dark:bg-grit-cardDark text-grit-accent shadow-sm transition';
+                weeklyBtn.className = 'py-1.5 rounded-lg text-xs font-bold text-gray-500 dark:text-gray-400 transition';
+                weeklySec.classList.add('hidden');
+                monthlySec.classList.remove('hidden');
+            } else {
+                weeklyBtn.className = 'py-1.5 rounded-lg text-xs font-bold bg-white dark:bg-grit-cardDark text-grit-accent shadow-sm transition';
+                monthlyBtn.className = 'py-1.5 rounded-lg text-xs font-bold text-gray-500 dark:text-gray-400 transition';
+                monthlySec.classList.add('hidden');
+                weeklySec.classList.remove('hidden');
+            }
+        }
+
+        function setMonthlyDayPreset(day) {
+            populateMonthlyDaySelect();
+            document.getElementById('habit-monthly-day').value = String(day);
+        }
+
+        function openAddModal() {
+            document.getElementById('habit-form').reset();
+            populateMonthlyDaySelect();
+            setHabitType('good');
+            selectColor('#FF6B00');
+            setRepeatMode('weekly');
+            setWeekdaysPreset('all');
+            const selDayOfMonth = new Date(selectedDateKey + 'T00:00:00').getDate();
+            setMonthlyDayPreset(selDayOfMonth);
+            setTargetDaysPreset(0);
+            const modal = document.getElementById('habit-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeAddModal() {
+            const modal = document.getElementById('habit-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function setHabitType(type) {
+            document.getElementById('habit-type').value = type;
+            const goodBtn = document.getElementById('type-good-btn');
+            const badBtn = document.getElementById('type-bad-btn');
+
+            if (type === 'good') {
+                goodBtn.className = 'py-2.5 rounded-xl text-xs font-bold bg-white dark:bg-grit-cardDark text-grit-green shadow-sm transition';
+                badBtn.className = 'py-2.5 rounded-xl text-xs font-bold text-gray-500 dark:text-gray-400 transition';
+            } else {
+                badBtn.className = 'py-2.5 rounded-xl text-xs font-bold bg-white dark:bg-grit-cardDark text-grit-red shadow-sm transition';
+                goodBtn.className = 'py-2.5 rounded-xl text-xs font-bold text-gray-500 dark:text-gray-400 transition';
+                document.getElementById('habit-group').value = 'bad';
+            }
+        }
+
+        function selectColor(color) {
+            document.getElementById('habit-color').value = color;
+            document.querySelectorAll('.color-dot').forEach(dot => {
+                if (dot.dataset.color === color) {
+                    dot.classList.remove('opacity-70');
+                    dot.classList.add('ring-2', 'ring-offset-2', 'ring-offset-white', 'dark:ring-offset-grit-cardDark');
+                    dot.style.borderColor = color;
+                } else {
+                    dot.classList.add('opacity-70');
+                    dot.classList.remove('ring-2', 'ring-offset-2', 'ring-offset-white', 'dark:ring-offset-grit-cardDark');
+                }
+            });
+        }
+
+        function saveHabit(e) {
+            e.preventDefault();
+            const targetDaysVal = parseInt(document.getElementById('habit-target-days').value, 10) || 0;
+            const repeatMode = document.getElementById('habit-repeat-mode').value || 'weekly';
+            const monthlyDay = parseInt(document.getElementById('habit-monthly-day').value, 10) || 1;
+            const newHabit = {
+                id: 'h_' + Date.now(),
+                name: document.getElementById('habit-name').value.trim(),
+                icon: document.getElementById('habit-icon').value,
+                type: document.getElementById('habit-type').value,
+                group: document.getElementById('habit-group').value,
+                time: document.getElementById('habit-time').value || '08:00',
+                duration: parseInt(document.getElementById('habit-duration').value) || 0,
+                color: document.getElementById('habit-color').value,
+                note: document.getElementById('habit-note').value.trim(),
+                repeatMode: repeatMode,
+                monthlyDay: monthlyDay,
+                daysOfWeek: [...selectedDaysOfWeek],
+                targetDays: targetDaysVal,
+                startDate: selectedDateKey,
+                completedDates: []
+            };
+
+            habits.push(newHabit);
+            saveData();
+            closeAddModal();
+            renderAll();
+            showToast('✨', `Đã tạo thói quen "${newHabit.name}"`);
+        }
+
+        // ==========================================
+        // BUILT-IN FOCUS TIMER (GRIT FEATURE)
+        // ==========================================
+        let timerInterval = null;
+        let timerSecondsLeft = 0;
+        let timerPaused = false;
+        let activeTimerHabitId = null;
+
+        function startHabitTimer(id) {
+            const habit = habits.find(h => h.id === id);
+            if (!habit || !habit.duration) return;
+
+            stopTimer();
+            activeTimerHabitId = id;
+            timerSecondsLeft = habit.duration * 60;
+            timerPaused = false;
+
+            document.getElementById('timer-habit-icon').textContent = habit.icon;
+            document.getElementById('timer-habit-name').textContent = habit.name;
+            document.getElementById('active-timer-banner').classList.remove('hidden');
+            updateTimerDisplay();
+
+            timerInterval = setInterval(() => {
+                if (!timerPaused) {
+                    timerSecondsLeft--;
+                    updateTimerDisplay();
+                    if (timerSecondsLeft <= 0) {
+                        clearInterval(timerInterval);
+                        const h = habits.find(item => item.id === activeTimerHabitId);
+                        if (h && !h.completedDates.includes(todayKey)) {
+                            h.completedDates.push(todayKey);
+                            saveData();
+                            renderAll();
+                        }
+                        showToast('🎉', `Hoàn thành thời gian cho "${habit.name}"!`);
+                        stopTimer();
+                    }
+                }
+            }, 1000);
+        }
+
+        function updateTimerDisplay() {
+            const mins = Math.floor(timerSecondsLeft / 60);
+            const secs = timerSecondsLeft % 60;
+            document.getElementById('timer-display').textContent = 
+                `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+        }
+
+        function toggleTimerPause() {
+            timerPaused = !timerPaused;
+            const btn = document.getElementById('timer-pause-btn');
+            btn.innerHTML = timerPaused 
+                ? `<i data-lucide="play" class="w-5 h-5"></i>` 
+                : `<i data-lucide="pause" class="w-5 h-5"></i>`;
+            lucide.createIcons();
+        }
+
+        function stopTimer() {
+            if (timerInterval) clearInterval(timerInterval);
+            timerInterval = null;
+            activeTimerHabitId = null;
+            document.getElementById('active-timer-banner').classList.add('hidden');
+        }
+
+        // ==========================================
+        // STATISTICS & ACHIEVEMENTS RENDERING
+        // ==========================================
+        function renderStats() {
+            let bestStreak = 0;
+            let totalCompletions = 0;
+
+            habits.forEach(h => {
+                const s = calculateStreak(h.completedDates);
+                if (s > bestStreak) bestStreak = s;
+                totalCompletions += h.completedDates.length;
+            });
+
+            document.getElementById('stat-best-streak').textContent = `${bestStreak} ngày`;
+            document.getElementById('stat-total-completions').textContent = totalCompletions;
+            document.getElementById('stat-active-habits').textContent = habits.length;
+
+            // Weekly chart & weekly rate
+            const chartContainer = document.getElementById('weekly-chart-bars');
+            chartContainer.innerHTML = '';
+            const dayNames = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
+            let weeklyPossible = habits.length * 7;
+            let weeklyDone = 0;
+
+            for (let i = 6; i >= 0; i--) {
+                const d = new Date();
+                d.setDate(todayObj.getDate() - i);
+                const key = formatDateKey(d);
+                const count = habits.filter(h => h.completedDates.includes(key)).length;
+                weeklyDone += count;
+                const pct = habits.length === 0 ? 0 : Math.round((count / habits.length) * 100);
+
+                const col = document.createElement('div');
+                col.className = 'flex-1 flex flex-col items-center gap-2 h-full justify-end';
+                col.innerHTML = `
+                    <span class="text-[11px] font-bold text-gray-500">${count}</span>
+                    <div class="w-full max-w-[36px] bg-gray-100 dark:bg-gray-800 rounded-xl h-32 flex items-end overflow-hidden p-0.5">
+                        <div class="w-full rounded-lg bg-gradient-to-t from-orange-600 to-amber-400 transition-all duration-500" style="height: ${Math.max(pct, 6)}%"></div>
+                    </div>
+                    <span class="text-xs font-semibold ${i === 0 ? 'text-grit-accent' : 'text-gray-400'}">${dayNames[d.getDay()]}</span>
+                `;
+                chartContainer.appendChild(col);
+            }
+
+            const weekRate = weeklyPossible === 0 ? 0 : Math.round((weeklyDone / weeklyPossible) * 100);
+            document.getElementById('stat-completion-rate').textContent = `${weekRate}%`;
+
+            // Individual breakdown
+            const breakdownEl = document.getElementById('habit-stats-breakdown');
+            breakdownEl.innerHTML = '';
+            habits.forEach(h => {
+                const streak = calculateStreak(h.completedDates);
+                const row = document.createElement('div');
+                row.className = 'flex items-center justify-between p-3.5 rounded-2xl bg-gray-50 dark:bg-black/40';
+                row.innerHTML = `
+                    <div class="flex items-center gap-3">
+                        <span class="text-xl">${h.icon}</span>
+                        <div>
+                            <div class="font-bold text-sm">${h.name}</div>
+                            <div class="text-xs text-gray-500">Tổng ${h.completedDates.length} lần hoàn thành</div>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-1.5 px-3 py-1 rounded-xl bg-orange-500/15 text-grit-accent font-bold text-xs">
+                        <i data-lucide="flame" class="w-3.5 h-3.5"></i> ${streak} ngày
+                    </div>
+                `;
+                breakdownEl.appendChild(row);
+            });
+            lucide.createIcons();
+        }
+
+        function renderAchievements() {
+            let bestStreak = 0;
+            let totalCompletions = 0;
+            habits.forEach(h => {
+                const s = calculateStreak(h.completedDates);
+                if (s > bestStreak) bestStreak = s;
+                totalCompletions += h.completedDates.length;
+            });
+
+            const badges = [
+                { title: 'Bước Khởi Đầu', desc: 'Hoàn thành thói quen đầu tiên của bạn', icon: '🌱', unlocked: totalCompletions >= 1 },
+                { title: 'Chuỗi 3 Ngày Kỷ Luật', desc: 'Duy trì bất kỳ thói quen nào 3 ngày liên tiếp', icon: '🔥', unlocked: bestStreak >= 3 },
+                { title: 'Chiến Binh Tuần Lễ', desc: 'Đạt chuỗi 7 ngày không gián đoạn', icon: '⚡', unlocked: bestStreak >= 7 },
+                { title: 'Người Kiến Tạo Thói Quen', desc: 'Tạo từ 5 thói quen trở lên trong lịch trình', icon: '🎯', unlocked: habits.length >= 5 },
+                { title: 'Cột Mốc 25 Lần', desc: 'Tích lũy 25 lượt hoàn thành thói quen', icon: '🏆', unlocked: totalCompletions >= 25 },
+                { title: 'Bậc Thầy Kỷ Luật (21 Ngày)', desc: 'Duy trì chuỗi 21 ngày để hình thành thói quen bền vững', icon: '👑', unlocked: bestStreak >= 21 }
+            ];
+
+            const grid = document.getElementById('achievements-grid');
+            grid.innerHTML = '';
+            badges.forEach(b => {
+                const card = document.createElement('div');
+                card.className = `p-5 rounded-3xl border transition ${
+                    b.unlocked 
+                    ? 'bg-white dark:bg-grit-cardDark border-orange-500/30 shadow-sm' 
+                    : 'bg-gray-100/60 dark:bg-grit-cardDark/40 border-gray-200/50 dark:border-gray-800/50 opacity-60 grayscale'
+                }`;
+                card.innerHTML = `
+                    <div class="flex items-center justify-between mb-3">
+                        <div class="w-12 h-12 rounded-2xl bg-orange-500/15 flex items-center justify-center text-2xl">${b.icon}</div>
+                        <span class="px-2.5 py-1 rounded-full text-[10px] font-bold uppercase ${
+                            b.unlocked ? 'bg-green-500/15 text-grit-green' : 'bg-gray-200 dark:bg-gray-800 text-gray-500'
+                        }">
+                            ${b.unlocked ? 'Đã mở khóa' : 'Chưa đạt'}
+                        </span>
+                    </div>
+                    <h4 class="font-bold text-base mb-1">${b.title}</h4>
+                    <p class="text-xs text-gray-500 dark:text-gray-400">${b.desc}</p>
+                `;
+                grid.appendChild(card);
+            });
+        }
+
+        // ==========================================
+        // NAVIGATION, THEME & TOAST UTILITIES
+        // ==========================================
+        function switchTab(tabName) {
+            ['today', 'stats', 'achievements'].forEach(t => {
+                document.getElementById(`tab-${t}`).classList.add('hidden');
+                
+                // Desktop nav styles
+                const dBtn = document.getElementById(`nav-${t}`);
+                if (dBtn) {
+                    dBtn.className = t === tabName 
+                        ? 'nav-btn w-full flex items-center gap-3 px-3.5 py-3 rounded-2xl font-semibold text-sm bg-orange-500/10 text-grit-accent transition'
+                        : 'nav-btn w-full flex items-center gap-3 px-3.5 py-3 rounded-2xl font-medium text-sm text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800/60 transition';
+                }
+
+                // Mobile nav styles
+                const mBtn = document.getElementById(`mob-nav-${t}`);
+                if (mBtn) {
+                    mBtn.className = t === tabName
+                        ? 'flex flex-col items-center gap-1 p-1.5 text-grit-accent font-semibold'
+                        : 'flex flex-col items-center gap-1 p-1.5 text-gray-500 dark:text-gray-400 font-medium';
+                }
+            });
+
+            document.getElementById(`tab-${tabName}`).classList.remove('hidden');
+            if (tabName === 'stats') renderStats();
+            if (tabName === 'achievements') renderAchievements();
+        }
+
+        function toggleTheme() {
+            document.documentElement.classList.toggle('dark');
+        }
+
+        let toastTimeout = null;
+        function showToast(icon, message) {
+            const box = document.getElementById('toast-box');
+            document.getElementById('toast-icon').textContent = icon;
+            document.getElementById('toast-msg').textContent = message;
+
+            box.classList.remove('translate-y-20', 'opacity-0');
+            if (toastTimeout) clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => {
+                box.classList.add('translate-y-20', 'opacity-0');
+            }, 2600);
+        }
+
+        function renderAll() {
+            renderWeekCalendar();
+            renderHabits();
+        }
+
+        // Initialize App on Load
+        window.addEventListener('DOMContentLoaded', () => {
+            loadData();
+            renderAll();
+            lucide.createIcons();
+
+            const targetDaysInput = document.getElementById('habit-target-days');
+            if (targetDaysInput) {
+                targetDaysInput.addEventListener('input', (e) => updateTargetDaysHint(e.target.value));
+            }
+
+            // Hỗ trợ vuốt trái/phải trên thanh lịch tuần để sang trang tuần mới
+            const weekStrip = document.getElementById('week-calendar-strip');
+            let touchStartX = 0;
+            weekStrip.addEventListener('touchstart', (e) => {
+                touchStartX = e.changedTouches[0].screenX;
+            }, { passive: true });
+            weekStrip.addEventListener('touchend', (e) => {
+                const diffX = e.changedTouches[0].screenX - touchStartX;
+                if (Math.abs(diffX) > 45) {
+                    changeWeek(diffX < 0 ? 1 : -1);
+                }
+            }, { passive: true });
+        });
+    </script>
+</body>
+</html>
